@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2025 四川事业单位 · 公共基础知识 100 题</title>
+<style>
+:root{--ink:#1c1c1e;--muted:#6b6b70;--line:#e6e4df;--bg:#f6f5f2;--card:#fff;--green:#1e7a4b;--green-bg:#eaf6ef;--red:#b3261e;--red-bg:#fdeeed;--amber:#8a5a00;--amber-bg:#fdf4e3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.6}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 90px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.bar{display:flex;gap:14px;font-size:13px;color:var(--muted);margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.bar b{color:var(--ink);font-variant-numeric:tabular-nums}
+button{border-radius:9px;padding:9px 16px;font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button.dark{background:var(--ink);color:#fff;border:0}
+.tip{background:var(--amber-bg);color:var(--amber);border-radius:9px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.paper{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;margin-bottom:10px}
+.paper img{width:100%;display:block;border-radius:5px}
+.sec{font-weight:700;font-size:15px;margin:18px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.qno{width:34px;font-weight:700;font-variant-numeric:tabular-nums;font-size:13px}
+.opt{min-width:34px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-weight:600;user-select:none;font-size:13.5px;padding:0 6px}
+.opt.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.opt.ok{background:var(--green-bg);border-color:#bfe3cd;color:var(--green)}
+.opt.no{background:var(--red-bg);border-color:#f0c9c6;color:var(--red)}
+.res{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px;display:none}
+.res.on{display:block}
+.big{font-size:30px;font-weight:700}
+.small{color:var(--muted);font-size:13px}
+ul{padding-left:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>2025 四川事业单位 · 公共基础知识（100 题）</h1>
+  <p class="sub">原卷 12 页 + 答题卡。判断题 1–40，单选 41–90，多选 91–100。</p>
+  <div class="bar">
+    <span>已答 <b id="done">0</b>/100</span>
+    <span>剩余 <b id="clock">90:00</b></span>
+    <button class="dark" id="start">开始计时（点选项也会开始）</button>
+    <span id="hint" class="small">点选项自动开始计时</span>
+  </div>
+  <div class="tip">多选（91–100）：对得全 1 分，少选 0.5 分，错选 0 分。判断题 A=√ B=×。</div>
+
+  <div id="papers"></div>
+  <div style="margin:10px 0"><a href="#qscard" style="font-size:14px">↓ 直接去答题卡</a></div>
+  <div id="qs"></div>
+  <button class="dark" id="submit">交卷</button>
+  <section class="res" id="res"></section>
+</div>
+<script>
+var ANS = ["A","B","A","A","B","A","B","A","B","B","A","B","B","A","B","A","A","B","A","B","B","A","A","B","A","B","B","B","A","B","A","A","B","A","B","A","B","B","A","A","D","A","C","B","D","A","A","D","D","A","B","C","D","D","B","A","A","C","A","B","B","B","B","D","B","B","B","D","C","C","D","B","C","B","A","D","D","D","B","C","A","C","C","C","B","A","C","B","A","C","ACD","ABCD","ABD","BC","ABC","ABD","AC","AD","ABCD","ABC"];
+var TYPES = [];
+for (var i=1;i<=100;i++) TYPES.push(i<=40?"tf":i<=90?"single":"multi");
+var picked = {}, started=false, t0=0, remain=90*60, timer=null;
+function el(id){return document.getElementById(id);}
+function fmt(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+function tick(){ if(!started) return; remain = 90*60 - Math.floor((Date.now()-t0)/1000); el("clock").textContent = fmt(remain); if(remain<=0){ el("clock").textContent="00:00"; clearInterval(timer); submit(); } }
+
+var html="";
+for (var s=0;s<3;s++){
+  var from=[1,41,91][s], to=[40,90,100][s], name=["一、判断题（1–40）","二、单项选择题（41–90）","三、多项选择题（91–100）"][s];
+  html += '<div class="sec">'+name+'</div><div class="card">';
+  for (var n=from;n<=to;n++){
+    html += '<div class="row" id="row'+n+'"><span class="qno">'+n+'</span>';
+    var opts = s===0 ? [["A","√"],["B","×"]] : [["A","A"],["B","B"],["C","C"],["D","D"]];
+    opts.forEach(function(o){
+      html += '<span class="opt" data-n="'+n+'" data-c="'+o[0]+'">'+o[1]+'</span>';
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+}
+el("qs").innerHTML = html; el("qs").id="qscard";
+
+document.querySelectorAll(".opt").forEach(function(b){
+  b.addEventListener("click", function(){
+    if(!started){ started=true; t0=Date.now(); el("start").style.display="none"; el("hint").textContent="计时中——到 90 分钟自动交卷"; timer=setInterval(tick,1000); }
+    var n=this.getAttribute("data-n"), c=this.getAttribute("data-c");
+    var idx = n-1;
+    if (TYPES[idx]==="multi"){
+      picked[n] = picked[n]||"";
+      if (picked[n].indexOf(c)>=0) picked[n]=picked[n].replace(c,""); else picked[n]+=c;
+      picked[n]=picked[n].split("").sort().join("");
+    } else { picked[n]=c; }
+    render();
+  });
+});
+
+function render(){
+  document.querySelectorAll(".opt").forEach(function(x){
+    var n=x.getAttribute("data-n"), c=x.getAttribute("data-c");
+    x.classList.remove("sel");
+    if (picked[n] && picked[n].indexOf(c)>=0) x.classList.add("sel");
+  });
+  el("done").textContent = Object.keys(picked).filter(function(k){return picked[k];}).length;
+}
+
+el("start").addEventListener("click", function(){
+  if(started) return;
+  started=true; t0=Date.now(); this.style.display="none"; el("hint").textContent="计时中——到 90 分钟自动交卷"; timer=setInterval(tick,1000);
+});
+
+el("submit").addEventListener("click", submit);
+
+function submit(){
+  if(!started){ started=true; t0=Date.now(); }
+  clearInterval(timer);
+  var tf=0, sg=0, mu=0, wrong=[];
+  for (var n=1;n<=100;n++){
+    var mine = picked[n]||"", ans=ANS[n-1];
+    var rb = document.getElementById("row"+n);
+    rb.querySelectorAll(".opt").forEach(function(x){
+      var c=x.getAttribute("data-c");
+      x.classList.remove("sel");
+      if (ans.indexOf(c)>=0) x.classList.add("ok");
+      else if (mine.indexOf(c)>=0) x.classList.add("no");
+    });
+    if (n<=40){ if(mine===ans) tf++; else wrong.push(n+"（你"+(mine||"未答")+"，对"+(ans==="A"?"√":"×")+"）"); }
+    else if (n<=90){ if(mine===ans) sg++; else wrong.push(n+"（你"+(mine||"未答")+"，对"+ans+"）"); }
+    else {
+      if(mine===ans) mu+=1;
+      else if(mine && mine.split("").every(function(c){return ans.indexOf(c)>=0;})) mu+=0.5;
+      if(mine!==ans) wrong.push(n+"（你"+(mine||"未答")+"，对"+ans+"）");
+    }
+  }
+  var total = tf+sg+mu;
+  var sec = Math.floor((Date.now()-t0)/1000);
+  var r = el("res"); r.classList.add("on");
+  r.innerHTML = '<div class="big">'+total+' / 100</div>'+
+    '<div class="small">判断题 '+tf+'/40　单选 '+sg+'/50　多选 '+mu+'/10　｜　用时 '+fmt(sec)+'</div>'+
+    (wrong.length? '<p class="small">错题（'+wrong.length+'）：</p><ul>'+wrong.map(function(w){return "<li>"+w+"</li>";}).join("")+'</ul>' : '<p>全对。</p>');
+  try{ if(location.protocol!=="file:") fetch("/api/log",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"attempt",set:"2025四川事业单位·公基",score:total,total:100,sec:sec,wrong:wrong.slice(0,60)})}).catch(function(){}); }catch(e){}
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+
+// 12 页原卷图
+var phtml="";
+for (var p=1;p<=12;p++){
+  var nm = "2025公基/p-"+String(p).padStart(2,"0")+".png";
+  phtml += '<div class="paper"><img src="'+nm+'" alt="第'+p+'页" loading="lazy"></div>';
+}
+el("papers").innerHTML = phtml;
+</script>
+</body>
+</html>
